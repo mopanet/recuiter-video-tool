@@ -115,3 +115,15 @@ test('list: HTML in a name is shown as text', async (t) => {
   assert.match(html, /&lt;b onclick=&quot;x&quot;&gt;Bold&lt;\/b&gt;/)
   assert.doesNotMatch(html, /<b onclick/)
 })
+
+test('admin ui: labelled fields, empty state, then a copy-link button per unstarted row', async (t) => {
+  const app = await startApp(t)
+  let html = await app.adminHtml()
+  assert.match(html, /<label for="name">/)
+  assert.match(html, /<label for="email">/)
+  assert.match(html, /Még nincs jelölt/)
+  await app.newCandidate('Kiss Anna')
+  html = await app.adminHtml()
+  assert.doesNotMatch(html, /Még nincs jelölt/)
+  assert.match(html, /<button[^>]+data-copy="\/i\/[\w-]{43}"/)
+})

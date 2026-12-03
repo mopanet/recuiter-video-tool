@@ -12,6 +12,12 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const showError = (text) => {
   $('message').textContent = text
 }
+const step = (n) =>
+  document.querySelectorAll('.steps li').forEach((li, i) => {
+    li.classList.toggle('past', i < n - 1)
+    if (i === n - 1) li.setAttribute('aria-current', 'step')
+    else li.removeAttribute('aria-current')
+  })
 
 let stream
 let recorder
@@ -26,6 +32,7 @@ const queue = []
 const mimeType = window.MediaRecorder && TYPES.find((t) => MediaRecorder.isTypeSupported(t))
 
 if (!navigator.mediaDevices?.getUserMedia || !mimeType) {
+  $('check').textContent = ''
   showError(
     'Ez a böngésző nem tud videót felvenni. Kérjük, nyisd meg a linket Chrome-ban vagy Firefoxban.',
   )
@@ -35,13 +42,16 @@ if (!navigator.mediaDevices?.getUserMedia || !mimeType) {
     .then((s) => {
       stream = s
       $('preview').srcObject = s
+      $('check').textContent = '✓ Kamera és mikrofon rendben'
+      $('check').classList.add('ok')
       $('start').disabled = false
     })
-    .catch(() =>
+    .catch(() => {
+      $('check').textContent = ''
       showError(
         'Nem kaptunk hozzáférést a kamerához és a mikrofonhoz. Engedélyezd őket a böngésző címsorában, majd töltsd újra az oldalt. A link nem használódott el.',
-      ),
-    )
+      )
+    })
 }
 
 const warnBeforeClose = (event) => {
@@ -89,8 +99,12 @@ $('start').addEventListener('click', async () => {
   recorder.start(5000)
   window.addEventListener('beforeunload', warnBeforeClose)
   $('intro').hidden = true
+  $('consent').hidden = true
+  $('check').hidden = true
   $('start').hidden = true
   $('finish').hidden = false
+  $('rec').hidden = false
+  step(2)
   tick()
 })
 
@@ -98,6 +112,8 @@ $('finish').addEventListener('click', () => stopRecording())
 
 function stopRecording() {
   $('finish').disabled = true
+  $('rec').hidden = true
+  $('timer').classList.remove('low')
   $('timer').textContent = 'Feltöltés…'
   if (recorder.state !== 'inactive') recorder.stop()
 }
@@ -106,7 +122,8 @@ function tick() {
   if (stopped) return
   const left = Math.max(0, deadline - Date.now())
   const s = Math.ceil(left / 1000)
-  $('timer').textContent = `Hátralévő idő: ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+  $('timer').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+  $('timer').classList.toggle('low', s <= 60)
   if (left === 0) return stopRecording()
   setTimeout(tick, 250)
 }
@@ -161,7 +178,9 @@ async function finish() {
   window.removeEventListener('beforeunload', warnBeforeClose)
   $('recorder').hidden = true
   $('done').hidden = false
-  $('done').textContent = lost
-    ? 'A felvétel véget ért. A videód egy részét nem sikerült feltölteni, de amit felküldtünk, el van mentve. Köszönjük!'
-    : 'Köszönjük! A videódat elmentettük, ezt az ablakot bezárhatod.'
+  step(3)
+  $('done-title').textContent = lost ? 'A felvétel véget ért' : 'Köszönjük, megkaptuk a videódat'
+  $('done-text').textContent = lost
+    ? 'A videód egy részét nem sikerült feltölteni, de amit felküldtünk, el van mentve. Ezt az ablakot bezárhatod.'
+    : 'A toborzónk hamarosan megnézi. Ezt az ablakot bezárhatod.'
 }

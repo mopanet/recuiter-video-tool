@@ -95,3 +95,23 @@ test('static: the candidate script is served', async (t) => {
   assert.equal(res.status, 200)
   assert.match(res.headers.get('content-type'), /javascript/)
 })
+
+test('page ui: brand logo in the header and the brand mark as favicon', async (t) => {
+  const app = await startApp(t)
+  const { token } = await app.newCandidate()
+  const html = await (await app.request(`/i/${token}`)).text()
+  assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,%3Csvg/)
+  assert.match(
+    html,
+    /<header class="top">[\s\S]*aria-label="Játéktesztelő"[\s\S]*<svg[\s\S]*<\/header>/,
+  )
+})
+
+test('page ui: the questions sit in the recorder section, so they stay visible while recording', async (t) => {
+  const app = await startApp(t)
+  const { token } = await app.newCandidate()
+  const html = await (await app.request(`/i/${token}`)).text()
+  const recorder = html.match(/<section id="recorder"[\s\S]*?<\/section>/)[0]
+  for (const q of content.questions) assert.ok(recorder.includes(escaped(q)), q)
+  assert.doesNotMatch(html.match(/<main id="intro"[\s\S]*?<\/main>/)?.[0] ?? '', /<ol/)
+})
