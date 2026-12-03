@@ -141,7 +141,9 @@ browser attaches Basic credentials to cross-site form posts on its own.
   Accepted for the PoC. Fix later by remuxing once with ffmpeg after Finish.
 - [Safari records MP4; whether its 5-second pieces play back when joined is unverified] → Covered by
   the manual browser check in tasks. If it fails, Safari is declared unsupported in the PoC and the
-  page says so.
+  page says so. *Result (2026-12-03):* Chromium verified end to end (record, finish, closed tab,
+  denied camera, joined WebM plays in `/admin`); Safari not yet checked — no Safari in the
+  devcontainer, left to the user's manual check.
 - [The admin's browser may not play the format the candidate's browser recorded] → Accepted; the
   video can still be downloaded. Transcoding would remove this.
 - [Tokens are stored in clear text; a leaked database exposes unused links] → Accepted: the same
